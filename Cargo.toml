@@ -15,6 +15,7 @@ rust-version = "1.91"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(iroh_blobs_docsrs)'] }
 
 [dependencies]
+time = { version = "0.3", features = ["formatting", "macros", "large-dates"] }
 bao-tree = { version = "0.17", features = ["experimental-mixed", "tokio_fsm", "validate", "serde"], default-features = false }
 bytes = { version = "1", features = ["serde"] }
 constant_time_eq = "<0.6.2" # pin to avoid MSRV bump
@@ -47,7 +48,6 @@ nested_enum_utils = "0.2.3"
 
 # non-wasm-in-browser dependencies
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies]
-chrono = { version = "0.4.39" }
 
 # boot session id and filesystem syncing in the fs store
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))'.dependencies]
@@ -58,7 +58,6 @@ windows-sys = { version = "0.61.2", optional = true, features = ["Win32_System_R
 
 # wasm-in-browser dependencies
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
-chrono = {version = "0.4.39", default-features = false, features = ["js-sys", "wasmbind", "std"] }
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]

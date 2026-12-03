@@ -105,16 +105,21 @@ impl Tag {
     /// Create a new tag that does not exist yet.
     pub fn auto(time: SystemTime, exists: impl Fn(&[u8]) -> bool) -> Self {
         // On wasm, SystemTime is web_time::SystemTime, but we need a std system time
-        // to convert to chrono.
+        // to format the UTC timestamp.
         // TODO: Upstream to n0-future or expose SystemTimeExt on wasm
         #[cfg(wasm_browser)]
         let time = std::time::SystemTime::UNIX_EPOCH
             + time.duration_since(SystemTime::UNIX_EPOCH).unwrap();
 
-        let now = chrono::DateTime::<chrono::Utc>::from(time);
+        let now = time::OffsetDateTime::from(time);
+        let timestamp = now
+            .format(time::macros::format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"
+            ))
+            .expect("valid UTC tag timestamp");
         let mut i = 0;
         loop {
-            let mut text = format!("auto-{}", now.format("%Y-%m-%dT%H:%M:%S%.3fZ"));
+            let mut text = format!("auto-{timestamp}");
             if i != 0 {
                 text.push_str(&format!("-{i}"));
             }
@@ -460,6 +465,18 @@ pub mod tests {
     use n0_error::{Result, StdResultExt};
 
     use crate::{hash::Hash, store::IROH_BLOCK_SIZE};
+
+    #[test]
+    fn automatic_tags_preserve_timestamp_and_collision_suffix() {
+        use super::{SystemTime, Tag};
+        use std::time::Duration;
+
+        let time = SystemTime::UNIX_EPOCH + Duration::from_nanos(1_234_567_890);
+        let first = Tag::auto(time, |_| false);
+        assert_eq!(first.as_ref(), b"auto-1970-01-01T00:00:01.234Z");
+        let second = Tag::auto(time, |tag| tag == first.as_ref());
+        assert_eq!(second.as_ref(), b"auto-1970-01-01T00:00:01.234Z-1");
+    }
 
     /// Create n0 flavoured bao. Note that this can be used to request ranges below a chunk group size,
     /// which can not be exported via bao because we don't store hashes below the chunk group level.
